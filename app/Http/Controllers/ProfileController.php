@@ -15,11 +15,17 @@ class ProfileController extends Controller
         $totalProducts = 0;
         $totalViews = 0;
 
+        $averageRating = '0.0';
+
         if (Auth::user()->role === 'umkm') {
             $shop = Shop::where('user_id', Auth::id())->first();
             if ($shop) {
                 $totalProducts = Product::where('shop_id', $shop->id)->count();
                 $totalViews = Product::where('shop_id', $shop->id)->sum('views_count');
+                
+                $productIds = Product::where('shop_id', $shop->id)->pluck('id');
+                $reviewsAvg = \App\Models\ProductReview::whereIn('product_id', $productIds)->avg('rating');
+                $averageRating = $reviewsAvg ? number_format($reviewsAvg, 1) : '0.0';
             }
         }
 
@@ -42,7 +48,7 @@ class ProfileController extends Controller
                 ->get();
         }
 
-        return view('pages.menu.profile', compact('totalProducts', 'totalViews', 'wishlistProducts', 'chatHistories', 'incomingChats'));
+        return view('pages.menu.profile', compact('totalProducts', 'totalViews', 'wishlistProducts', 'chatHistories', 'incomingChats', 'averageRating'));
     }
 
     public function updateAvatar(Request $request)
@@ -77,6 +83,30 @@ class ProfileController extends Controller
             'success' => true,
             'message' => 'Foto profil berhasil diperbarui!',
             'avatar_url' => $user->avatar_url,
+        ]);
+    }
+    public function updateProfile(Request $request)
+    {
+        $user = auth()->user();
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'username' => 'nullable|string|max:255|unique:users,username,' . $user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string',
+        ]);
+
+        $user->name = $request->name;
+        $user->username = $request->username;
+        $user->email = $request->email;
+        $user->phone = $request->phone;
+        $user->address = $request->address;
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil berhasil diperbarui!',
         ]);
     }
 }

@@ -700,29 +700,44 @@
 
                 <!-- ── SIDEBAR ── -->
                 <aside class="profile-sidebar">
+                    @php
+                        $user = Auth::user();
+                        $isAvatarDone = !empty($user->avatar);
+                        $isEmailDone = !empty($user->email_verified_at) || !empty($user->email);
+                        $isPhoneDone = !empty($user->phone);
+                        $isAddressDone = !empty($user->address);
+                        
+                        $completedCount = 0;
+                        if($isAvatarDone) $completedCount++;
+                        if($isEmailDone) $completedCount++;
+                        if($isPhoneDone) $completedCount++;
+                        if($isAddressDone) $completedCount++;
+                        
+                        $completionPct = ($completedCount / 4) * 100;
+                    @endphp
                     <!-- Completion card -->
                     <div class="completion-card">
                         <div class="completion-title">Kelengkapan Profil</div>
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
                             <span style="font-size:.75rem;color:var(--dark-light);">Lengkapi untuk kepercayaan
                                 lebih</span>
-                            <span class="completion-pct">75%</span>
+                            <span class="completion-pct">{{ $completionPct }}%</span>
                         </div>
                         <div class="completion-bar-wrap">
-                            <div class="completion-bar" style="width:75%;"></div>
+                            <div class="completion-bar" style="width:{{ $completionPct }}%;"></div>
                         </div>
                         <ul class="completion-tips">
-                            <li class="completion-tip done">
-                                <div class="dot"><i class="fa-solid fa-check fa-xs"></i></div>Foto profil diunggah
+                            <li class="completion-tip {{ $isAvatarDone ? 'done' : '' }}">
+                                <div class="dot">{!! $isAvatarDone ? '<i class="fa-solid fa-check fa-xs"></i>' : '' !!}</div>Foto profil diunggah
                             </li>
-                            <li class="completion-tip done">
-                                <div class="dot"><i class="fa-solid fa-check fa-xs"></i></div>Email terverifikasi
+                            <li class="completion-tip {{ $isEmailDone ? 'done' : '' }}">
+                                <div class="dot">{!! $isEmailDone ? '<i class="fa-solid fa-check fa-xs"></i>' : '' !!}</div>Email terverifikasi
                             </li>
-                            <li class="completion-tip done">
-                                <div class="dot"><i class="fa-solid fa-check fa-xs"></i></div>Nomor WA terdaftar
+                            <li class="completion-tip {{ $isPhoneDone ? 'done' : '' }}">
+                                <div class="dot">{!! $isPhoneDone ? '<i class="fa-solid fa-check fa-xs"></i>' : '' !!}</div>Nomor WA terdaftar
                             </li>
-                            <li class="completion-tip">
-                                <div class="dot"></div>Lengkapi bio singkat
+                            <li class="completion-tip {{ $isAddressDone ? 'done' : '' }}">
+                                <div class="dot">{!! $isAddressDone ? '<i class="fa-solid fa-check fa-xs"></i>' : '' !!}</div>Lengkapi alamat
                             </li>
                         </ul>
                     </div>
@@ -768,7 +783,7 @@
                         <!-- Quick stat cards -->
                         <div class="{{ Auth::user()->role === 'umkm' ? 'grid-4' : 'grid-2' }}"
                             style="margin-bottom:24px;">
-                            <div class="info-panel-card"
+                            <div class="info-panel-card {{ Auth::user()->role === 'umkm' ? 'hidden' : '' }}"
                                 onclick="showPanel('wishlist', null); setActive(document.querySelector('.ps-nav-item:nth-child(3)'))"
                                 style="padding:18px;margin-bottom:0;text-align:center;border-top:3px solid var(--primary);cursor:pointer;">
                                 <div style="font-size:1.8rem;margin-bottom:6px;">❤️</div>
@@ -944,32 +959,32 @@
                             <div class="form-grid-2">
                                 <div class="form-group">
                                     <label class="form-label">Nama Lengkap <span>*</span></label>
-                                    <input class="form-control" value="{{ Auth::user()->name }}">
+                                    <input class="form-control" id="profileName" value="{{ Auth::user()->name }}">
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">Username</label>
                                     <div class="input-icon-wrap">
                                         <i class="fa-solid fa-at input-icon"></i>
-                                        <input class="form-control" value="{{ Auth::user()->username }}"
+                                        <input class="form-control" id="profileUsername" value="{{ Auth::user()->username }}"
                                             placeholder="username_kamu">
                                     </div>
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">Email <span>*</span></label>
-                                    <input class="form-control" value="{{ Auth::user()->email }}" type="email">
+                                    <input class="form-control" id="profileEmail" value="{{ Auth::user()->email }}" type="email">
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">Nomor WhatsApp <span>*</span></label>
                                     <div class="input-icon-wrap">
                                         <i class="fa-brands fa-whatsapp input-icon" style="color:#25D366;"></i>
-                                        <input class="form-control" value="{{ Auth::user()->phone }}"
+                                        <input class="form-control" id="profilePhone" value="{{ Auth::user()->phone }}"
                                             type="tel">
                                     </div>
                                 </div>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Alamat</label>
-                                <textarea class="form-control" rows="3"
+                                <textarea class="form-control" id="profileAddress" rows="3"
                                     placeholder="Contoh: Jl. Pemuda No. 12, RT 03/RW 05, Semarang Tengah, Kota Semarang, Jawa Tengah 50132.">{{ Auth::user()->address }}</textarea>
                             </div>
                             <div style="display:flex;gap:12px;justify-content:flex-end;">
@@ -1099,13 +1114,17 @@
                                 <div class="info-panel-card" style="padding:0;overflow:hidden;">
                                     <div style="overflow-x:auto;">
                                         <table style="width:100%;border-collapse:collapse;text-align:left;">
-                                            <thead style="background:var(--light);border-bottom:1px solid var(--border);">
+                                            <thead
+                                                style="background:var(--light);border-bottom:1px solid var(--border);">
                                                 <tr>
-                                                    <th style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
+                                                    <th
+                                                        style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
                                                         Subjek</th>
-                                                    <th style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
+                                                    <th
+                                                        style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
                                                         Toko</th>
-                                                    <th style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
+                                                    <th
+                                                        style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
                                                         Waktu Chat</th>
                                                     <th
                                                         style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);text-align:center;">
@@ -1121,7 +1140,8 @@
                                                                 <div
                                                                     style="font-weight:600;font-size:.88rem;color:var(--dark);">
                                                                     {{ $chat->product->name }}</div>
-                                                                <div style="font-size:.75rem;color:var(--dark-light);">Rp
+                                                                <div style="font-size:.75rem;color:var(--dark-light);">
+                                                                    Rp
                                                                     {{ number_format($chat->product->price, 0, ',', '.') }}
                                                                 </div>
                                                             @else
@@ -1192,7 +1212,8 @@
                         @endif
 
                         @if (auth()->user()->role === 'umkm')
-                            <div class="panel-header" style="{{ $chatHistories->count() > 0 ? 'margin-top: 40px;' : '' }}">
+                            <div class="panel-header"
+                                style="{{ $chatHistories->count() > 0 ? 'margin-top: 40px;' : '' }}">
                                 <h3>Pesan Masuk ke Toko Anda</h3>
                                 <p>Riwayat pengguna yang pernah menghubungi toko Anda.</p>
                             </div>
@@ -1200,35 +1221,46 @@
                                 <div class="info-panel-card" style="padding:0;overflow:hidden;">
                                     <div style="overflow-x:auto;">
                                         <table style="width:100%;border-collapse:collapse;text-align:left;">
-                                            <thead style="background:var(--light);border-bottom:1px solid var(--border);">
+                                            <thead
+                                                style="background:var(--light);border-bottom:1px solid var(--border);">
                                                 <tr>
-                                                    <th style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
+                                                    <th
+                                                        style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
                                                         Pengguna</th>
-                                                    <th style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
+                                                    <th
+                                                        style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
                                                         Subjek</th>
-                                                    <th style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
+                                                    <th
+                                                        style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);">
                                                         Waktu Chat</th>
-                                                    <th style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);text-align:center;">
+                                                    <th
+                                                        style="padding:12px 16px;font-size:0.85rem;color:var(--dark-mid);text-align:center;">
                                                         Aksi</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 @foreach ($incomingChats as $chat)
-                                                    <tr style="border-bottom:1px solid var(--border);transition:background 0.2s;">
+                                                    <tr
+                                                        style="border-bottom:1px solid var(--border);transition:background 0.2s;">
                                                         <td style="padding:16px;">
-                                                            <div style="font-weight:600;font-size:.88rem;color:var(--dark);">
+                                                            <div
+                                                                style="font-weight:600;font-size:.88rem;color:var(--dark);">
                                                                 {{ $chat->user->name ?? 'Pengguna Anonim' }}</div>
                                                             <div style="font-size:.75rem;color:var(--dark-light);">
                                                                 {{ $chat->user->phone ?? 'Tidak ada nomor HP' }}</div>
                                                         </td>
                                                         <td style="padding:16px;">
                                                             @if ($chat->product)
-                                                                <div style="font-weight:600;font-size:.88rem;color:var(--dark);">
+                                                                <div
+                                                                    style="font-weight:600;font-size:.88rem;color:var(--dark);">
                                                                     {{ $chat->product->name }}</div>
                                                                 <div style="font-size:.72rem;color:var(--dark-light);">
-                                                                    Rp {{ number_format($chat->product->price, 0, ',', '.') }}</div>
+                                                                    Rp
+                                                                    {{ number_format($chat->product->price, 0, ',', '.') }}
+                                                                </div>
                                                             @else
-                                                                <div style="font-weight:600;font-size:.88rem;color:var(--dark);">
+                                                                <div
+                                                                    style="font-weight:600;font-size:.88rem;color:var(--dark);">
                                                                     Tanya Toko</div>
                                                             @endif
                                                         </td>
@@ -1239,17 +1271,33 @@
                                                         <td style="padding:16px;text-align:center;">
                                                             @if ($chat->user && $chat->user->phone)
                                                                 @php
-                                                                    $waUserNumber = preg_replace('/^0/', '62', $chat->user->phone);
+                                                                    $waUserNumber = preg_replace(
+                                                                        '/^0/',
+                                                                        '62',
+                                                                        $chat->user->phone,
+                                                                    );
                                                                     $replyText = $chat->product
-                                                                        ? urlencode('Halo ' . $chat->user->name . ', terima kasih telah menghubungi toko kami terkait produk *' . $chat->product->name . '*. Ada yang bisa kami bantu?')
-                                                                        : urlencode('Halo ' . $chat->user->name . ', terima kasih telah menghubungi toko kami. Ada yang bisa kami bantu?');
+                                                                        ? urlencode(
+                                                                            'Halo ' .
+                                                                                $chat->user->name .
+                                                                                ', terima kasih telah menghubungi toko kami terkait produk *' .
+                                                                                $chat->product->name .
+                                                                                '*. Ada yang bisa kami bantu?',
+                                                                        )
+                                                                        : urlencode(
+                                                                            'Halo ' .
+                                                                                $chat->user->name .
+                                                                                ', terima kasih telah menghubungi toko kami. Ada yang bisa kami bantu?',
+                                                                        );
                                                                 @endphp
                                                                 <button class="btn btn-wa btn-sm"
                                                                     onclick="window.open('https://wa.me/{{ $waUserNumber }}?text={{ $replyText }}', '_blank')">
                                                                     <i class="fa-brands fa-whatsapp"></i> Balas
                                                                 </button>
                                                             @else
-                                                                <span style="font-size:0.75rem;color:var(--dark-light);">No HP tidak tersedia</span>
+                                                                <span
+                                                                    style="font-size:0.75rem;color:var(--dark-light);">No
+                                                                    HP tidak tersedia</span>
                                                             @endif
                                                         </td>
                                                     </tr>
@@ -1259,10 +1307,12 @@
                                     </div>
                                 </div>
                             @else
-                                <div style="text-align:center;padding:60px 20px;background:var(--white);border-radius:var(--radius-lg);border:1px dashed var(--border);">
+                                <div
+                                    style="text-align:center;padding:60px 20px;background:var(--white);border-radius:var(--radius-lg);border:1px dashed var(--border);">
                                     <div style="font-size:3rem;margin-bottom:16px;">📥</div>
                                     <h4 style="font-size:1.1rem;margin-bottom:8px;">Belum Ada Pesan Masuk</h4>
-                                    <p style="color:var(--dark-light);font-size:0.9rem;">Belum ada pengguna yang menghubungi toko Anda.</p>
+                                    <p style="color:var(--dark-light);font-size:0.9rem;">Belum ada pengguna yang
+                                        menghubungi toko Anda.</p>
                                 </div>
                             @endif
                         @endif
@@ -1301,7 +1351,7 @@
                                                 Ditolak</span>
                                         @endif
                                         @if (Auth::user()->shops->status === 'approved')
-                                            <span class="badge badge-primary">⭐ 4.9 Rating</span>
+                                            <span class="badge badge-primary">⭐ {{ $averageRating ?? '0.0' }} Rating</span>
                                         @endif
                                     </div>
                                 </div>
@@ -1332,7 +1382,7 @@
                                         style="padding:16px;margin-bottom:0;text-align:center;">
                                         <div
                                             style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--success);">
-                                            320</div>
+                                            {{ $incomingChats->count() ?? 0 }}</div>
                                         <div style="font-size:.75rem;color:var(--dark-light);">Kontak WA Masuk</div>
                                     </div>
                                     <div class="info-panel-card"
@@ -1346,7 +1396,7 @@
                                         style="padding:16px;margin-bottom:0;text-align:center;">
                                         <div
                                             style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:#fbbf24;">
-                                            4.9⭐</div>
+                                            {{ $averageRating ?? '0.0' }}⭐</div>
                                         <div style="font-size:.75rem;color:var(--dark-light);">Avg Rating</div>
                                     </div>
                                 </div>
@@ -1489,17 +1539,67 @@
         }
 
         function saveProfile() {
-            const t = document.createElement('div');
-            t.className = 'toast success';
-            t.innerHTML = '<i class="fa-solid fa-circle-check"></i> Profil berhasil diperbarui!';
-            let wrap = document.querySelector('.toast-wrap');
-            if (!wrap) {
-                wrap = document.createElement('div');
-                wrap.className = 'toast-wrap';
-                document.body.appendChild(wrap);
-            }
-            wrap.appendChild(t);
-            setTimeout(() => t.remove(), 3000);
+            const btn = document.querySelector('button[onclick="saveProfile()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+            btn.disabled = true;
+
+            const data = {
+                name: document.getElementById('profileName').value,
+                username: document.getElementById('profileUsername').value,
+                email: document.getElementById('profileEmail').value,
+                phone: document.getElementById('profilePhone').value,
+                address: document.getElementById('profileAddress').value,
+            };
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            fetch("{{ route('profile.update') }}", {
+                method: 'PUT',
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": csrfToken,
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(resData => {
+                if(resData.success) {
+                    const t = document.createElement('div');
+                    t.className = 'toast success';
+                    t.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + resData.message;
+                    let wrap = document.querySelector('.toast-wrap');
+                    if (!wrap) {
+                        wrap = document.createElement('div');
+                        wrap.className = 'toast-wrap';
+                        document.body.appendChild(wrap);
+                    }
+                    wrap.appendChild(t);
+                    setTimeout(() => {
+                        t.remove();
+                        window.location.reload(); 
+                    }, 1500);
+                } else {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    showModal({
+                        type: 'error',
+                        title: 'Gagal',
+                        message: resData.message || 'Terjadi kesalahan pada input.'
+                    });
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showModal({
+                    type: 'error',
+                    title: 'Gagal',
+                    message: 'Tidak dapat menyimpan profil.'
+                });
+            });
         }
 
         function removeWishlist(el) {
