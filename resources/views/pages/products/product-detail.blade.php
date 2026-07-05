@@ -761,7 +761,10 @@
                     <!-- Review items -->
                     <div style="display:flex;flex-direction:column;gap:20px;">
                         @auth
-                            @if (!$product->reviews->where('user_id', auth()->id())->count())
+                            @php
+                                $userReview = $product->reviews->where('user_id', auth()->id())->first();
+                            @endphp
+                            @if (!$userReview)
                                 <div
                                     style="padding:20px;background:var(--white);border-radius:var(--radius-md);border:1px solid var(--border);">
                                     <h4 style="margin-bottom:12px;font-size:1rem;">Tulis Ulasan Anda</h4>
@@ -791,6 +794,123 @@
                                         <button type="submit" class="btn btn-primary btn-sm">Kirim Ulasan</button>
                                     </form>
                                 </div>
+                            @else
+                                {{-- User's own review with edit/delete capability --}}
+                                <div id="user-review-card"
+                                    style="padding:20px;background:var(--white);border-radius:var(--radius-md);border:2px solid var(--primary);position:relative;">
+                                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:14px;">
+                                        <span style="font-size:0.72rem;background:var(--primary);color:white;padding:2px 8px;border-radius:var(--radius-full);font-weight:600;">Ulasan Anda</span>
+                                    </div>
+
+                                    {{-- Display mode --}}
+                                    <div id="review-display-mode">
+                                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                                            <div
+                                                style="width:36px;height:36px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.85rem;overflow:hidden;">
+                                                @if (auth()->user()->avatar_url)
+                                                    <img src="{{ auth()->user()->avatar_url }}"
+                                                        style="width:100%;height:100%;object-fit:cover;">
+                                                @else
+                                                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                                                @endif
+                                            </div>
+                                            <div>
+                                                <div style="font-weight:600;font-size:0.88rem;">{{ auth()->user()->name }}
+                                                </div>
+                                                <div style="font-size:0.72rem;color:var(--dark-light);">
+                                                    {{ $userReview->created_at->format('d M Y') }}
+                                                    @if ($userReview->updated_at->gt($userReview->created_at))
+                                                        <span style="font-style:italic;">(diedit)</span>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            <div class="stars" style="margin-left:auto;color:#fbbf24;">
+                                                @for ($i = 0; $i < $userReview->rating; $i++)
+                                                    ★
+                                                @endfor
+                                                @for ($i = $userReview->rating; $i < 5; $i++)
+                                                    <span style="color:var(--border);">★</span>
+                                                @endfor
+                                            </div>
+                                        </div>
+                                        @if ($userReview->review_text)
+                                            <p style="font-size:0.88rem;line-height:1.7;color:var(--dark-mid);margin-bottom:14px;">
+                                                {{ $userReview->review_text }}</p>
+                                        @endif
+                                        <div style="display:flex;gap:8px;margin-top:8px;">
+                                            <button type="button" onclick="toggleEditReview(true)"
+                                                style="padding:6px 14px;font-size:0.78rem;font-weight:600;background:var(--primary-light);color:var(--primary);border:1.5px solid rgba(253,116,0,0.25);border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s;">
+                                                <i class="fa-solid fa-pen-to-square"></i> Edit Ulasan
+                                            </button>
+                                            <button type="button" onclick="showDeleteConfirm()"
+                                                style="padding:6px 14px;font-size:0.78rem;font-weight:600;background:#fef2f2;color:#ef4444;border:1.5px solid rgba(239,68,68,0.25);border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s;">
+                                                <i class="fa-solid fa-trash-can"></i> Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Edit mode --}}
+                                    <div id="review-edit-mode" style="display:none;">
+                                        <h4 style="margin-bottom:12px;font-size:1rem;display:flex;align-items:center;gap:8px;">
+                                            <i class="fa-solid fa-pen-to-square" style="color:var(--primary);"></i> Edit Ulasan Anda
+                                        </h4>
+                                        <form action="{{ route('product.review.update', $product->id) }}" method="POST">
+                                            @csrf
+                                            @method('PUT')
+                                            <div style="margin-bottom:12px;">
+                                                <label
+                                                    style="display:block;margin-bottom:6px;font-size:0.85rem;color:var(--dark-mid);">Rating
+                                                    (1-5)</label>
+                                                <select name="rating" required
+                                                    style="padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm);width:100%;max-width:200px;">
+                                                    @for ($r = 5; $r >= 1; $r--)
+                                                        <option value="{{ $r }}" {{ $userReview->rating == $r ? 'selected' : '' }}>
+                                                            @for ($s = 0; $s < $r; $s++)⭐@endfor ({{ $r }}/5)
+                                                        </option>
+                                                    @endfor
+                                                </select>
+                                            </div>
+                                            <div style="margin-bottom:12px;">
+                                                <label
+                                                    style="display:block;margin-bottom:6px;font-size:0.85rem;color:var(--dark-mid);">Komentar
+                                                    (Opsional)</label>
+                                                <textarea name="review_text" rows="3"
+                                                    style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);"
+                                                    placeholder="Tuliskan pengalaman Anda...">{{ $userReview->review_text }}</textarea>
+                                            </div>
+                                            <div style="display:flex;gap:8px;">
+                                                <button type="submit" class="btn btn-primary btn-sm">
+                                                    <i class="fa-solid fa-check"></i> Simpan Perubahan
+                                                </button>
+                                                <button type="button" onclick="toggleEditReview(false)" class="btn btn-outline btn-sm">
+                                                    Batal
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+
+                                    {{-- Delete confirmation --}}
+                                    <div id="review-delete-confirm"
+                                        style="display:none;position:absolute;inset:0;background:rgba(255,255,255,0.95);border-radius:var(--radius-md);z-index:10;padding:20px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;">
+                                        <i class="fa-solid fa-triangle-exclamation" style="font-size:2rem;color:#ef4444;"></i>
+                                        <p style="font-weight:600;font-size:0.95rem;color:var(--dark);">Hapus ulasan ini?</p>
+                                        <p style="font-size:0.82rem;color:var(--dark-light);">Tindakan ini tidak dapat dibatalkan.</p>
+                                        <div style="display:flex;gap:8px;">
+                                            <form action="{{ route('product.review.destroy', $product->id) }}" method="POST">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                    style="padding:8px 18px;font-size:0.82rem;font-weight:600;background:#ef4444;color:white;border:none;border-radius:var(--radius-sm);cursor:pointer;">
+                                                    Ya, Hapus
+                                                </button>
+                                            </form>
+                                            <button type="button" onclick="hideDeleteConfirm()"
+                                                style="padding:8px 18px;font-size:0.82rem;font-weight:600;background:var(--bg);color:var(--dark-mid);border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;">
+                                                Batal
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             @endif
                         @else
                             <div
@@ -800,7 +920,7 @@
                             </div>
                         @endauth
 
-                        @forelse($product->reviews as $review)
+                        @forelse($product->reviews->where('user_id', '!=', auth()->id()) as $review)
                             <div
                                 style="padding:20px;background:var(--bg);border-radius:var(--radius-md);border:1px solid var(--border);">
                                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
@@ -834,10 +954,12 @@
                                 @endif
                             </div>
                         @empty
-                            <div style="text-align:center;padding:40px 0;color:var(--dark-light);">
-                                <i class="fa-regular fa-comment-dots" style="font-size:2rem;margin-bottom:10px;"></i>
-                                <p>Belum ada ulasan untuk produk ini.</p>
-                            </div>
+                            @if (!auth()->check() || !$product->reviews->where('user_id', auth()->id())->count())
+                                <div style="text-align:center;padding:40px 0;color:var(--dark-light);">
+                                    <i class="fa-regular fa-comment-dots" style="font-size:2rem;margin-bottom:10px;"></i>
+                                    <p>Belum ada ulasan untuk produk ini.</p>
+                                </div>
+                            @endif
                         @endforelse
                     </div>
                 </div>
@@ -965,6 +1087,29 @@ onclick="event.preventDefault(); event.stopPropagation(); window.open('https://w
             document.querySelectorAll('.desc-panel').forEach(p => p.classList.remove('active'));
             el.classList.add('active');
             document.getElementById('desc-' + tab).classList.add('active');
+        }
+
+        function toggleEditReview(show) {
+            const displayMode = document.getElementById('review-display-mode');
+            const editMode = document.getElementById('review-edit-mode');
+            if (displayMode && editMode) {
+                displayMode.style.display = show ? 'none' : 'block';
+                editMode.style.display = show ? 'block' : 'none';
+            }
+        }
+
+        function showDeleteConfirm() {
+            const el = document.getElementById('review-delete-confirm');
+            if (el) {
+                el.style.display = 'flex';
+            }
+        }
+
+        function hideDeleteConfirm() {
+            const el = document.getElementById('review-delete-confirm');
+            if (el) {
+                el.style.display = 'none';
+            }
         }
     </script>
 </body>

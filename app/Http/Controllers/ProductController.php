@@ -169,4 +169,38 @@ class ProductController extends Controller
 
         return back()->with('success', 'Ulasan berhasil ditambahkan!');
     }
+
+    public function updateReview(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'review_text' => 'nullable|string|max:1000',
+        ]);
+
+        $review = $product->reviews()->where('user_id', auth()->id())->first();
+
+        if (!$review) {
+            return back()->with('error', 'Ulasan tidak ditemukan.');
+        }
+
+        $review->update([
+            'rating' => $validated['rating'],
+            'review_text' => $validated['review_text'],
+        ]);
+
+        return back()->with('success', 'Ulasan berhasil diperbarui!');
+    }
+
+    public function deleteReview(Product $product)
+    {
+        $review = $product->reviews()->where('user_id', auth()->id())->first();
+
+        if (!$review) {
+            return back()->with('error', 'Ulasan tidak ditemukan.');
+        }
+
+        $review->delete();
+
+        return back()->with('success', 'Ulasan berhasil dihapus!');
+    }
 }

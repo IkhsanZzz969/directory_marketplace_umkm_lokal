@@ -55,6 +55,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/produk/{product}', [ProductController::class, 'destroy'])->name('product.destroy');
     Route::get('/produk/{slug}', [ProductController::class, 'show'])->name('product.show');
     Route::post('/produk/{product}/review', [ProductController::class, 'storeReview'])->name('product.review.store');
+    Route::put('/produk/{product}/review', [ProductController::class, 'updateReview'])->name('product.review.update');
+    Route::delete('/produk/{product}/review', [ProductController::class, 'deleteReview'])->name('product.review.destroy');
     Route::post('/produk/{product}/wishlist', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
     Route::post('/whatsapp-chat/log', [WhatsappChatController::class, 'log'])->name('whatsapp.log');
 });
