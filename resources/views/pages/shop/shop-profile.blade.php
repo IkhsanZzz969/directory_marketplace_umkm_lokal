@@ -291,6 +291,113 @@
             gap: 18px;
         }
 
+        /* Copy toast */
+        .copy-toast {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--dark);
+            color: white;
+            padding: 12px 24px;
+            border-radius: var(--radius-full);
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 9999;
+            box-shadow: 0 8px 32px rgba(0,0,0,.25);
+            opacity: 0;
+            transition: all .35s cubic-bezier(.4,0,.2,1);
+            pointer-events: none;
+        }
+
+        .copy-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Share dropdown */
+        .share-dropdown-wrap {
+            position: relative;
+            display: inline-block;
+        }
+
+        .share-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            background: var(--white);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-md);
+            box-shadow: 0 8px 32px rgba(0,0,0,.12);
+            min-width: 200px;
+            z-index: 100;
+            opacity: 0;
+            transform: translateY(-8px);
+            pointer-events: none;
+            transition: all .2s ease;
+        }
+
+        .share-dropdown.open {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .share-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 16px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--dark-mid);
+            cursor: pointer;
+            transition: background .15s;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-family: var(--font-body);
+        }
+
+        .share-dropdown-item:first-child {
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+        }
+
+        .share-dropdown-item:last-child {
+            border-radius: 0 0 var(--radius-md) var(--radius-md);
+        }
+
+        .share-dropdown-item:hover {
+            background: var(--bg);
+            color: var(--dark);
+        }
+
+        .share-dropdown-item i {
+            width: 18px;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+
+        /* store CTA panel */
+        .store-cta-card {
+            background: linear-gradient(135deg, var(--dark) 0%, #3d4b5a 100%);
+            border-radius: var(--radius-xl);
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .store-cta-card::before {
+            content: '';
+            position: absolute;
+            right: -60px;
+        }
+
         .wa-contact-card {
             background: linear-gradient(135deg, #25D366, #1eb857);
             border-radius: var(--radius-lg);
@@ -581,10 +688,23 @@
                                     <i class="fa-regular fa-heart"></i> Ikuti
                                 </button>
                             @endauth
-                            <button class="btn btn-ghost btn-sm"
-                                style="color:rgba(255,255,255,.7);border:1.5px solid rgba(255,255,255,.2);">
-                                <i class="fa-solid fa-share-nodes"></i>
-                            </button>
+                            <div class="share-dropdown-wrap">
+                                <button class="btn btn-ghost btn-sm" onclick="toggleShareDropdown(event)"
+                                    style="color:rgba(255,255,255,.7);border:1.5px solid rgba(255,255,255,.2);">
+                                    <i class="fa-solid fa-share-nodes"></i>
+                                </button>
+                                <div class="share-dropdown" id="share-dropdown">
+                                    <button class="share-dropdown-item" onclick="copyShopLink()">
+                                        <i class="fa-solid fa-link" style="color:var(--primary);"></i> Salin Link Toko
+                                    </button>
+                                    <button class="share-dropdown-item" onclick="shareToWA()">
+                                        <i class="fa-brands fa-whatsapp" style="color:#25D366;"></i> Bagikan ke WhatsApp
+                                    </button>
+                                    <button class="share-dropdown-item" onclick="shareToIG()">
+                                        <i class="fa-brands fa-instagram" style="color:#e1306c;"></i> Bagikan ke Instagram
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -880,20 +1000,16 @@
                         <div class="info-card-title" style="margin-bottom:12px;"><i
                                 class="fa-solid fa-share-nodes"></i> Bagikan Toko</div>
                         <div style="display:flex;gap:8px;">
-                            <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyLink()"><i
+                            <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyShopLink()"><i
                                     class="fa-solid fa-link"></i> Salin Link</button>
-                            <button class="share-btn"
+                            <button class="share-btn" onclick="shareToWA()"
                                 style="width:36px;height:36px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.9rem;"
-                                title="WhatsApp"><i class="fa-brands fa-whatsapp"
+                                title="Bagikan ke WhatsApp"><i class="fa-brands fa-whatsapp"
                                     style="color:#25D366;"></i></button>
-                            <button class="share-btn"
+                            <button class="share-btn" onclick="shareToIG()"
                                 style="width:36px;height:36px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.9rem;"
-                                title="Instagram"><i class="fa-brands fa-instagram"
+                                title="Bagikan ke Instagram"><i class="fa-brands fa-instagram"
                                     style="color:#e1306c;"></i></button>
-                        </div>
-                        <div id="copy-msg"
-                            style="display:none;font-size:.75rem;color:var(--success);margin-top:8px;text-align:center;">
-                            <i class="fa-solid fa-check"></i> Link berhasil disalin!
                         </div>
                     </div>
                 </aside>
@@ -1013,12 +1129,64 @@
 
         // Follow is now handled by form submission
 
-        function copyLink() {
-            navigator.clipboard.writeText(window.location.href);
-            const msg = document.getElementById('copy-msg');
-            msg.style.display = 'block';
-            setTimeout(() => msg.style.display = 'none', 2500);
+        function showCopyToast(message) {
+            let toast = document.getElementById('copy-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'copy-toast';
+                toast.className = 'copy-toast';
+                document.body.appendChild(toast);
+            }
+            toast.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#10b981;"></i> ' + message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
         }
+
+        function copyShopLink() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                showCopyToast('Link toko berhasil disalin!');
+            }).catch(() => {
+                // Fallback for older browsers
+                const tmp = document.createElement('input');
+                tmp.value = window.location.href;
+                document.body.appendChild(tmp);
+                tmp.select();
+                document.execCommand('copy');
+                document.body.removeChild(tmp);
+                showCopyToast('Link toko berhasil disalin!');
+            });
+            closeShareDropdown();
+        }
+
+        function shareToWA() {
+            const text = 'Cek toko {{ $shop->name }} di PasarLokal! ' + window.location.href;
+            window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+            closeShareDropdown();
+        }
+
+        function shareToIG() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                showCopyToast('Link disalin! Buka Instagram dan paste di story/chat.');
+            }).catch(() => {
+                showCopyToast('Link disalin! Buka Instagram dan paste di story/chat.');
+            });
+            closeShareDropdown();
+        }
+
+        function toggleShareDropdown(e) {
+            e.stopPropagation();
+            const dd = document.getElementById('share-dropdown');
+            dd.classList.toggle('open');
+        }
+
+        function closeShareDropdown() {
+            const dd = document.getElementById('share-dropdown');
+            if (dd) dd.classList.remove('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.share-dropdown-wrap')) closeShareDropdown();
+        });
 
         function openGallery(el) {
             /* Lightbox placeholder */

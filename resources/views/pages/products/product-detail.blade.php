@@ -427,6 +427,33 @@
             color: var(--primary);
         }
 
+        /* Copy toast */
+        .copy-toast {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--dark);
+            color: white;
+            padding: 12px 24px;
+            border-radius: var(--radius-full);
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 9999;
+            box-shadow: 0 8px 32px rgba(0,0,0,.25);
+            opacity: 0;
+            transition: all .35s cubic-bezier(.4,0,.2,1);
+            pointer-events: none;
+        }
+
+        .copy-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
         @media (max-width: 900px) {
             .product-detail-grid {
                 grid-template-columns: 1fr;
@@ -619,11 +646,11 @@
                             </button>
                         @endauth
                         <div class="share-row" style="margin:0;">
-                            <button class="share-btn"><i class="fa-brands fa-whatsapp"
+                            <button class="share-btn" onclick="shareProductToWA()" title="Bagikan ke WhatsApp"><i class="fa-brands fa-whatsapp"
                                     style="color:#25D366;"></i></button>
-                            <button class="share-btn"><i class="fa-brands fa-instagram"
+                            <button class="share-btn" onclick="shareProductToIG()" title="Bagikan ke Instagram"><i class="fa-brands fa-instagram"
                                     style="color:#e1306c;"></i></button>
-                            <button class="share-btn"><i class="fa-solid fa-link"></i></button>
+                            <button class="share-btn" onclick="copyProductLink()" title="Salin Link Produk"><i class="fa-solid fa-link"></i></button>
                         </div>
                     </div>
 
@@ -1110,6 +1137,46 @@ onclick="event.preventDefault(); event.stopPropagation(); window.open('https://w
             if (el) {
                 el.style.display = 'none';
             }
+        }
+
+        function showCopyToast(message) {
+            let toast = document.getElementById('copy-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'copy-toast';
+                toast.className = 'copy-toast';
+                document.body.appendChild(toast);
+            }
+            toast.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#10b981;"></i> ' + message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function copyProductLink() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                showCopyToast('Link produk berhasil disalin!');
+            }).catch(() => {
+                const tmp = document.createElement('input');
+                tmp.value = window.location.href;
+                document.body.appendChild(tmp);
+                tmp.select();
+                document.execCommand('copy');
+                document.body.removeChild(tmp);
+                showCopyToast('Link produk berhasil disalin!');
+            });
+        }
+
+        function shareProductToWA() {
+            const text = 'Cek produk *{{ $product->name }}* seharga Rp {{ number_format($product->price, 0, ',', '.') }} di PasarLokal! ' + window.location.href;
+            window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+        }
+
+        function shareProductToIG() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                showCopyToast('Link disalin! Buka Instagram dan paste di story/chat.');
+            }).catch(() => {
+                showCopyToast('Link disalin! Buka Instagram dan paste di story/chat.');
+            });
         }
     </script>
 </body>
