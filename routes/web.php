@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/toko/{slug}', [ShopController::class, 'show'])->name('shop.show');
+    Route::post('/toko/{shop}/follow', [ShopController::class, 'toggleFollow'])->name('shop.follow.toggle');
 
     Route::put('/produk/{product}', [ProductController::class, 'update'])->name('product.update');
     Route::delete('/produk/{product}', [ProductController::class, 'destroy'])->name('product.destroy');

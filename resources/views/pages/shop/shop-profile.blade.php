@@ -552,16 +552,35 @@
                                 <span><i class="fa-solid fa-star fa-xs" style="color:#fbbf24;"></i> {{ $averageRating }}
                                     · {{ $totalReviews }}
                                     ulasan</span>
+                                <span><i class="fa-solid fa-users fa-xs"></i> {{ $followersCount }} pengikut</span>
                             </div>
                         </div>
                         <div class="store-header-actions" style="flex-shrink:0;">
                             <button class="btn btn-wa btn-sm" onclick="chatWA()">
                                 <i class="fa-brands fa-whatsapp"></i> Chat WA
                             </button>
-                            <button class="btn btn-ghost btn-sm" id="follow-btn" onclick="toggleFollow(this)"
-                                style="color:rgba(255,255,255,.7);border:1.5px solid rgba(255,255,255,.2);">
-                                <i class="fa-regular fa-heart"></i> Ikuti
-                            </button>
+                            @auth
+                                <form action="{{ route('shop.follow.toggle', $shop->id) }}" method="POST" style="display:inline;">
+                                    @csrf
+                                    @if ($isFollowing)
+                                        <button type="submit" class="btn btn-ghost btn-sm" id="follow-btn"
+                                            style="color:#ef4444;border:1.5px solid rgba(239,68,68,.4);background:rgba(239,68,68,.1);">
+                                            <i class="fa-solid fa-heart"></i> Mengikuti
+                                        </button>
+                                    @else
+                                        <button type="submit" class="btn btn-ghost btn-sm" id="follow-btn"
+                                            style="color:rgba(255,255,255,.7);border:1.5px solid rgba(255,255,255,.2);">
+                                            <i class="fa-regular fa-heart"></i> Ikuti
+                                        </button>
+                                    @endif
+                                </form>
+                            @else
+                                <button class="btn btn-ghost btn-sm"
+                                    onclick="alert('Silakan login terlebih dahulu.'); window.location.href='{{ route('login') }}'"
+                                    style="color:rgba(255,255,255,.7);border:1.5px solid rgba(255,255,255,.2);">
+                                    <i class="fa-regular fa-heart"></i> Ikuti
+                                </button>
+                            @endauth
                             <button class="btn btn-ghost btn-sm"
                                 style="color:rgba(255,255,255,.7);border:1.5px solid rgba(255,255,255,.2);">
                                 <i class="fa-solid fa-share-nodes"></i>
@@ -594,8 +613,8 @@
                             <div class="stat-strip-lbl">Total Produk</div>
                         </div>
                         <div class="stat-strip-item">
-                            <div class="stat-strip-num">320+</div>
-                            <div class="stat-strip-lbl">Transaksi</div>
+                            <div class="stat-strip-num">{{ $followersCount }}</div>
+                            <div class="stat-strip-lbl">Pengikut</div>
                         </div>
                         <div class="stat-strip-item">
                             <div class="stat-strip-num">{{ $averageRating }}⭐</div>
@@ -992,12 +1011,7 @@
         @endauth
         }
 
-        function toggleFollow(btn) {
-            const following = btn.dataset.following === '1';
-            btn.dataset.following = following ? '' : '1';
-            btn.innerHTML = following ? '<i class="fa-regular fa-heart"></i> Ikuti' :
-                '<i class="fa-solid fa-heart" style="color:#ef4444;"></i> Mengikuti';
-        }
+        // Follow is now handled by form submission
 
         function copyLink() {
             navigator.clipboard.writeText(window.location.href);

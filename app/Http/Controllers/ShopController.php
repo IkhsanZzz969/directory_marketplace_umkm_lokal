@@ -171,7 +171,10 @@ class ShopController extends Controller
             $ratingPercentages[$star] = $totalReviews > 0 ? round(($count / $totalReviews) * 100) : 0;
         }
 
-        return view('pages.shop.shop-profile', compact('shop', 'products', 'reviews', 'totalReviews', 'averageRating', 'ratingPercentages'));
+        $followersCount = $shop->followers()->count();
+        $isFollowing = Auth::check() && $shop->followers()->where('user_id', Auth::id())->exists();
+
+        return view('pages.shop.shop-profile', compact('shop', 'products', 'reviews', 'totalReviews', 'averageRating', 'ratingPercentages', 'followersCount', 'isFollowing'));
     }
 
     public function manageShop()
@@ -204,5 +207,18 @@ class ShopController extends Controller
         });
 
         return view('pages.shop.shop-manage', ['shop' => $shop, 'categories' => $categories, 'jsProducts' => $products, 'totalProducts' => $totalProducts, 'totalViews' => $totalViews]);
+    }
+
+    public function toggleFollow(Shop $shop)
+    {
+        $user = Auth::user();
+
+        if ($shop->followers()->where('user_id', $user->id)->exists()) {
+            $shop->followers()->detach($user->id);
+            return back()->with('success', 'Anda berhenti mengikuti toko ini.');
+        } else {
+            $shop->followers()->attach($user->id);
+            return back()->with('success', 'Anda sekarang mengikuti toko ini!');
+        }
     }
 }

@@ -37,4 +37,9 @@ class Shop extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    public function followers(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'shop_followers')->withTimestamps();
+    }
 }
